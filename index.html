@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travel Fun Games</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Tahoma,sans-serif;background:#f1eefc;color:#2a1f6b;min-height:100vh}
+h1,h2{color:#4a2fc0;text-align:center;margin:.4em 0}
+.wrap{max-width:980px;margin:auto;padding:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:0;border-radius:14px;padding:9px 16px;font-weight:700;font-size:16px;cursor:pointer;background:#4a2fc0;color:#fff}
+.hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:14px}
+.lv{background:#fff;border-radius:20px;padding:18px;text-align:center;cursor:pointer;box-shadow:0 4px 12px #0002;transition:.2s}
+.lv:hover{transform:translateY(-4px) rotate(-1deg)}.lv .e{font-size:48px}.lv b{display:block;font-size:20px;color:#4a2fc0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.card{background:#fff;border-radius:16px;padding:10px;box-shadow:0 2px 8px #0002;position:relative;min-height:70px}
+.card .n{position:absolute;top:6px;left:6px;background:#4a2fc0;color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-weight:700;font-size:14px}
+.pic{font-size:54px;text-align:center}
+.slot{display:inline-block;min-width:110px;border-bottom:3px dashed #4a2fc0;text-align:center;font-weight:700;padding:2px 6px;margin:2px;border-radius:6px}
+.pic+.slot{display:block;margin:4px auto;width:90%}
+.slot.over{background:#ffe9a8}.slot.ok{background:#bdf0a0;border-bottom-style:solid;color:#1d6b0a}
+.bank{background:#4a2fc0;border-radius:18px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;position:sticky;top:0;z-index:5}
+.chip{padding:8px 14px;border-radius:20px;font-weight:700;cursor:grab;user-select:none;border:3px solid transparent;font-size:17px}
+.chip.sel{border-color:#fff;transform:scale(1.12)}.chip.used{opacity:.25;pointer-events:none}
+.tf{display:flex;gap:10px;justify-content:center;margin-top:8px}
+.tf button{flex:1;border:0;border-radius:20px;padding:10px;font-weight:800;font-size:17px;cursor:pointer}
+.t{background:#96d96a}.f{background:#ee6b73;color:#2a1f6b}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pop{animation:pp .5s}@keyframes pp{50%{transform:scale(1.15)}}
+.bar{height:14px;background:#ddd;border-radius:9px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f7c948,#5bc0a8);transition:.4s}
+.msg{text-align:center;font-size:22px;font-weight:800;min-height:34px;color:#e0455e}
+.end{text-align:center;background:#fff;border-radius:22px;padding:24px;margin-top:14px}
+.credit{text-align:center;margin:18px 0 6px;font-size:14px;opacity:.8}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:50}
+.pill{background:#3b82f6;width:70px;height:36px;border-radius:14px;margin:16px auto;border:3px solid #1e3a8a}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div class="wrap">
+<div class="top"><button class="btn" id="home" onclick="hub()">🏠 Home</button><b id="tot">⭐ 0</b><button class="btn" id="mute" onclick="toggleMute()">🔊</button></div>
+<div id="app"></div>
+<div class="credit">Created by T.Badria Alfalahi</div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const E={suitcase:'🧳',passport:'🛂',guidebook:'📖','flip-flops':'🩴',raincoat:'🧥',toothbrush:'🪥',washbag:'👝',charger:'🔌',soap:'🧼',pillow:'PILL',umbrella:'☔',medicine:'💊'};
+const COL=['#ee6b73','#f7c948','#5bc0a8','#5b9ef7','#96d96a'];
+let muted=false,AC,total=0,done={};
+function ac(){AC=AC||new (window.AudioContext||window.webkitAudioContext)();return AC}
+function tone(f,t,d,type='triangle',v=.18){if(muted)return;try{const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(a.destination);const s=a.currentTime+t;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.start(s);o.stop(s+d)}catch(e){}}
+const good=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.2));
+const bad=()=>{tone(160,0,.25,'sawtooth',.12);tone(120,.12,.25,'sawtooth',.12)};
+const fan=()=>[523,659,784,659,784,1047,1319].forEach((f,i)=>tone(f,i*.12,.3));
+const CHEER=['Great job! 🌟','Excellent! 🎉','Well done! 👏','Super! 🚀','Amazing! 💫','Perfect! 🏆'];
+function say(w){if(muted||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}
+function toggleMute(){muted=!muted;$('#mute').textContent=muted?'🔇':'🔊'}
+// confetti
+const cv=$('#cv'),cx=cv.getContext('2d');let ps=[];
+function conf(n=120){cv.width=innerWidth;cv.height=innerHeight;for(let i=0;i<n;i++)ps.push({x:innerWidth/2,y:innerHeight/3,vx:(Math.random()-.5)*14,vy:-Math.random()*12-2,c:COL[i%5],s:6+Math.random()*6,l:100});if(ps.length==n)loop()}
+function loop(){cx.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.l--;cx.fillStyle=p.c;cx.fillRect(p.x,p.y,p.s,p.s)});ps=ps.filter(p=>p.l>0);if(ps.length)requestAnimationFrame(loop);else cx.clearRect(0,0,cv.width,cv.height)}
+const pic=w=>E[w]==='PILL'?'<div class="pill"></div>':`<div class="pic">${E[w]}</div>`;
+const B1=['passport','guidebook','charger','suitcase','raincoat','medicine','umbrella','flip-flops','pillow','washbag','toothbrush','soap'];
+const L=[
+{t:'1. Look and match!',e:'🧳',type:'fill',q:[['suitcase'],['passport'],['guidebook'],['flip-flops'],['raincoat'],['toothbrush'],['washbag'],['charger'],['soap'],['pillow'],['umbrella'],['medicine']].map(x=>({a:x[0],pic:1})),bank:B1},
+{t:'2. Read and complete',e:'💡',type:'fill',bank:['suitcase','raincoat','toothbrush','pillow','soap','passport'],q:[
+{a:'soap',s:'___ is something you use to wash your body in the shower.'},{a:'pillow',s:'A ___ makes sleeping on a plane more comfortable.'},{a:'passport',s:'A ___ has your photo in it. You carry it for identification.'},{a:'raincoat',s:'You wear a ___ when the weather is wet to stay dry.'},{a:'suitcase',s:'A ___ carries all your clothes when you go on holiday.'},{a:'toothbrush',s:'You use a ___ to clean your teeth every day.'}]},
+{t:'3. Match, then complete',e:'✏️',type:'fill',bank:['charger','flip-flops','umbrella','medicine','guidebook','washbag'],q:[
+{a:'charger',s:"I'll need a ___ for my phone."},{a:'flip-flops',s:"You should wear your ___ if you're going to the beach."},{a:'umbrella',s:'I always carry an ___ when the weather is wet.'},{a:'medicine',s:"We'll need to take some ___ if we feel ill during the trip."},{a:'guidebook',s:'You should read a ___ so you know what to do when you arrive on holiday.'},{a:'washbag',s:'I always carry my shampoo and soap in my ___.'}]},
+{t:'4. True or False?',e:'👍',type:'tf',q:[
+{i:'toothbrush',s:'You use a toothbrush to wash your hair.',a:0},{i:'passport',s:'A passport has your photo in it.',a:1},{i:'medicine',s:'You take medicine when you feel ill.',a:1},{i:'raincoat',s:'You wear a raincoat when it is sunny.',a:0},{i:'charger',s:'A charger gives power to your phone.',a:1},{i:'soap',s:'You use soap to clean your teeth.',a:0}]}];
+function hub(){speechSynthesis&&speechSynthesis.cancel();$('#home').style.visibility='hidden';
+$('#app').innerHTML=`<h1>✈️ Travel Fun Games</h1><p style="text-align:center">Choose any game — start wherever you like!</p><div class="hub">${L.map((l,i)=>`<div class="lv" onclick="start(${i})"><div class="e">${l.e}</div><b>${l.t}</b>${done[i]!=null?'⭐'.repeat(done[i]):'Not played yet'}</div>`).join('')}</div>`}
+let cur,sc,tries,sel;
+function start(i){cur=i;sc=0;tries=0;sel=null;$('#home').style.visibility='visible';const l=L[i];
+const head=`<h2>${l.t}</h2><div class="bar"><i id="pb"></i></div><div class="msg" id="msg"></div>`;
+if(l.type==='fill'){
+$('#app').innerHTML=head+`<div class="bank" id="bank">${l.bank.map((w,k)=>`<div class="chip" draggable="true" data-w="${w}" style="background:${COL[k%5]}">${w}</div>`).join('')}</div>
+<div class="grid" id="g">${l.q.map((q,k)=>q.pic?`<div class="card"><span class="n">${k+1}</span>${pic(q.a)}<span class="slot" data-a="${q.a}">?</span></div>`:`<div class="card"><span class="n">${k+1}</span><div style="padding:22px 4px 4px;font-size:18px">${q.s.replace('___',`<span class="slot" data-a="${q.a}">?</span>`)}</div></div>`).join('')}</div>`;
+document.querySelectorAll('.chip').forEach(c=>{c.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.remove('sel'));sel=c;c.classList.add('sel');say(c.dataset.w)};c.ondragstart=e=>{sel=c;e.dataTransfer.setData('text','x')}});
+document.querySelectorAll('.slot').forEach(s=>{s.onclick=()=>place(s);s.ondragover=e=>{e.preventDefault();s.classList.add('over')};s.ondragleave=()=>s.classList.remove('over');s.ondrop=e=>{e.preventDefault();s.classList.remove('over');place(s)}});
+}else{
+$('#app').innerHTML=head+`<div class="grid" id="g">${l.q.map((q,k)=>`<div class="card" id="c${k}"><span class="n">${k+1}</span>${pic(q.i)}<div style="text-align:center;font-size:18px;font-weight:600">${q.s}</div><div class="tf"><button class="t" onclick="tf(${k},1)">TRUE</button><button class="f" onclick="tf(${k},0)">FALSE</button></div></div>`).join('')}</div>`}}
+function prog(n){$('#pb').style.width=(sc/n*100)+'%'}
+function place(s){if(!sel||s.classList.contains('ok'))return;const n=L[cur].q.length;
+if(sel.dataset.w===s.dataset.a){s.textContent=sel.dataset.w;s.classList.add('ok','pop');sel.classList.remove('sel');sel.classList.add('used');sel=null;sc++;good();say(s.dataset.a);cheer();prog(n);if(sc===n)fin(n)}
+else{tries++;s.classList.add('shake');setTimeout(()=>s.classList.remove('shake'),400);bad();$('#msg').textContent='Try again! 💪'}}
+function tf(k,v){const c=$('#c'+k);if(c.dataset.d)return;const q=L[cur].q[k];
+if(v===q.a){c.dataset.d=1;c.style.background='#d9f7c8';c.querySelector('.tf').innerHTML='<b>✅ Correct!</b>';sc++;good();cheer();prog(6);if(sc===6)fin(6)}
+else{tries++;c.classList.add('shake');setTimeout(()=>c.classList.remove('shake'),400);bad();$('#msg').textContent='Try again! 💪'}}
+function cheer(){$('#msg').style.color='#2e9e3f';$('#msg').textContent=CHEER[Math.floor(Math.random()*CHEER.length)];conf(30)}
+function fin(n){const st=tries===0?3:tries<4?2:1;done[cur]=Math.max(done[cur]||0,st);total=Object.values(done).reduce((a,b)=>a+b,0);$('#tot').textContent='⭐ '+total;
+setTimeout(()=>{fan();conf(220);const nx=(cur+1)%L.length;
+$('#app').insertAdjacentHTML('beforeend',`<div class="end"><div style="font-size:60px">${'⭐'.repeat(st)}</div><h2>Fantastic work! 🏆</h2><p>Mistakes: ${tries}</p><button class="btn" onclick="start(${cur})">🔄 Play again</button> <button class="btn" onclick="start(${nx})">Next game ▶</button> <button class="btn" onclick="hub()">🏠 Menu</button></div>`);$('.end').scrollIntoView({behavior:'smooth'})},500)}
+hub();
+</script></body></html>
